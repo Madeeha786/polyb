@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classified Decoder v1.1</title>
+    <style>
+        :root {
+            --window-bg: #1e1e1e;
+            --title-bar: #2d2d2d;
+            --accent: #6d4aff;
+            --accent-hover: #5a3ae6;
+            --text-primary: #e0e0e0;
+            --text-secondary: #b0b0b0;
+            --button-bg: #333;
+            --button-hover: #444;
+            --success: #4caf50;
+            --error: #f44336;
+            --hint: #ff9800;
+            --pause: #FFA500;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background-color: #121212;
+            color: var(--text-primary);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* DESKTOP WINDOW STYLING */
+        .desktop-window {
+            width: 800px;
+            background-color: var(--window-bg);
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            border: 1px solid #444;
+        }
+
+        .title-bar {
+            background-color: var(--title-bar);
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #000;
+            user-select: none;
+        }
+
+        .window-title {
+            font-weight: bold;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .control-btn {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .close-btn { background-color: #ff5f56; }
+        .minimize-btn { background-color: #ffbd2e; }
+        .maximize-btn { background-color: #27c93f; }
+
+        .menu-bar {
+            background-color: var(--title-bar);
+            padding: 5px 10px;
+            border-bottom: 1px solid #333;
+            font-size: 0.9em;
+            display: flex;
+            gap: 15px;
+        }
+
+        .menu-item {
+            cursor: pointer;
+            padding: 2px 8px;
+            border-radius: 3px;
+        }
+
+        .menu-item:hover {
+            background-color: #3a3a3a;
+        }
+
+        .window-content {
+            padding: 20px;
+        }
+
+        /* MAIN GAME UI */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .timer {
+            font-family: 'Courier New', monospace;
+            color: var(--text-secondary);
+            background-color: #252525;
+            padding: 5px 10px;
+            border-radius: 3px;
+        }
+
+        .timer.warning {
+            color: var(--error);
+        }
+
+        .sequence-container {
+            background-color: #252525;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-left: 3px solid var(--accent);
+        }
+
+        .sequence-title {
+            font-weight: bold;
+            margin-top: 0;
+            color: var(--accent);
+        }
+
+        .encrypted-sequence {
+            font-family: 'Courier New', monospace;
+            font-size: 1.4em;
+            letter-spacing: 2px;
+            background-color: #1a1a1a;
+            padding: 10px;
+            border-radius: 3px;
+            text-align: center;
+            margin: 10px 0;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+        }
+
+        textarea {
+            width: 100%;
+            background-color: #252525;
+            border: 1px solid #333;
+            border-radius: 5px;
+            padding: 10px;
+            color: var(--text-primary);
+            font-family: 'Courier New', monospace;
+            resize: none;
+            min-height: 80px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            background-color: var(--button-bg);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--button-hover);
+        }
+
+        #submitBtn {
+            background-color: var(--accent);
+        }
+
+        #submitBtn:hover {
+            background-color: var(--accent-hover);
+        }
+
+        #pauseBtn {
+            background-color: var(--pause);
+        }
+
+        #pauseBtn:hover {
+            background-color: #e69500;
+        }
+
+        .hint-container {
+            background-color: #252525;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 20px;
+            border-left: 3px solid var(--hint);
+        }
+
+        .hint-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 0;
+            color: var(--hint);
+        }
+
+        .hint-text {
+            margin-top: 10px;
+            color: var(--text-secondary);
+            display: none;
+        }
+
+        .attempts {
+            text-align: right;
+            font-size: 0.9em;
+            color: var(--text-secondary);
+            margin-top: 15px;
+        }
+
+        /* MESSAGE DISPLAYS */
+        .message-display {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 4px;
+            text-align: center;
+            display: none;
+        }
+
+        .error-message {
+            background-color: rgba(244, 67, 54, 0.2);
+            border: 1px solid var(--error);
+            color: var(--error);
+        }
+
+        .timeout-message {
+            background-color: rgba(244, 67, 54, 0.2);
+            border: 1px solid var(--error);
+            color: var(--error);
+        }
+
+        /* SUCCESS MODAL */
+        .success-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background-color: var(--window-bg);
+            border-radius: 8px;
+            padding: 25px;
+            width: 500px;
+            max-width: 90%;
+            text-align: center;
+            border: 1px solid var(--success);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-title {
+            color: var(--success);
+            font-size: 1.8em;
+            margin-bottom: 15px;
+        }
+
+        .decrypted-message {
+            font-family: 'Courier New', monospace;
+            font-size: 1.5em;
+            letter-spacing: 2px;
+            background-color: #252525;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+            color: var(--success);
+        }
+    </style>
+</head>
+<body>
+    <!-- DESKTOP WINDOW -->
+    <div class="desktop-window">
+        <div class="title-bar">
+            <div class="window-title">
+                <span>🔒</span>
+                <span>Classified Decoder v1.1</span>
+            </div>
+            <div class="window-controls">
+                <div class="control-btn close-btn"></div>
+                <div class="control-btn minimize-btn"></div>
+                <div class="control-btn maximize-btn"></div>
+            </div>
+        </div>
+
+        <div class="menu-bar">
+            <div class="menu-item">File</div>
+            <div class="menu-item">Edit</div>
+            <div class="menu-item">View</div>
+            <div class="menu-item">Help</div>
+        </div>
+
+        <div class="window-content">
+            <div class="header">
+                <h2>DECODE THE MESSAGE</h2>
+                <div class="timer" id="timer">10:00</div>
+            </div>
+
+            <div class="sequence-container">
+                <h3 class="sequence-title">ENCRYPTED SEQUENCE</h3>
+                <div class="encrypted-sequence">44 42 24 11 31 11 44 32 34 43 13 34 52
+</div>
+                <p>Enter the decoded message below:</p>
+            </div>
+
+            <div class="input-group">
+                <label for="decodedMessage">Decoded Message:</label>
+                <textarea id="decodedMessage" placeholder="Type the decrypted message here..."></textarea>
+            </div>
+
+            <!-- Message displays (no alerts) -->
+            <div class="message-display error-message" id="errorMessage">
+                Incorrect! Try again.
+            </div>
+            <div class="message-display timeout-message" id="timeoutMessage">
+                Time's up! The message has been re-encrypted.
+            </div>
+
+            <div class="button-group">
+                <button id="submitBtn">SUBMIT</button>
+                <button id="hintBtn">HINT</button>
+                <button id="pauseBtn">PAUSE</button>
+                <button id="resetBtn">CLEAR</button>
+            </div>
+
+            <div class="attempts">Attempts: <span id="attemptCount">0</span></div>
+
+            <div class="hint-container">
+                <h3 class="hint-title">
+                    <span>💡</span>
+                    DECODING HINTS
+                </h3>
+                <div class="hint-text" id="hintText"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUCCESS MODAL -->
+    <div class="success-modal" id="successModal">
+        <div class="modal-content">
+            <h2 class="modal-title">DOCUMENT UNLOCKED!</h2>
+            <p>You've successfully decrypted the classified message:</p>
+            <div class="decrypted-message">TRIAL AT MOSCOW</div>
+            <button id="closeSuccess">CLOSE</button>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        let attempts = 0;
+        let timeLeft = 600; // 10 minutes
+        let timerInterval;
+        let isPaused = false;
+        let hintLevel = 0;
+        const hints = [
+            "Each pair of numbers corresponds to a letter in a 5x5 grid system.",
+            "First digit = row, second digit = column.",
+            "The letters 'I' and 'J' share the same position in this cipher.",
+            "The message has three words: 5 letters, then 2, then 6.",
+            "First word: Legal proceeding. Last word: Major Cold War city."
+        ];
+
+        // Initialize game
+        function initGame() {
+            startTimer();
+            setupEventListeners();
+        }
+
+        // Timer
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                if (!isPaused) {
+                    timeLeft--;
+                    updateTimerDisplay();
+                    
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        showMessage('timeoutMessage');
+                    }
+                }
+            }, 1000);
+        }
+
+        // Update timer display with warning state
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            const timerElement = document.getElementById('timer');
+            
+            timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Flash red when under 2 minutes
+            timerElement.classList.toggle('warning', timeLeft < 120);
+        }
+
+        // Toggle pause state
+        function togglePause() {
+            isPaused = !isPaused;
+            document.getElementById('pauseBtn').textContent = isPaused ? "RESUME" : "PAUSE";
+        }
+
+        // Show message on screen (no alert)
+        function showMessage(id) {
+            const messageElement = document.getElementById(id);
+            messageElement.style.display = 'block';
+            setTimeout(() => {
+                messageElement.style.display = 'none';
+                if (id === 'timeoutMessage') resetGame();
+            }, 3000);
+        }
+
+        // Event listeners
+        function setupEventListeners() {
+            document.getElementById('submitBtn').addEventListener('click', checkSolution);
+            document.getElementById('hintBtn').addEventListener('click', showHint);
+            document.getElementById('pauseBtn').addEventListener('click', togglePause);
+            document.getElementById('resetBtn').addEventListener('click', () => {
+                document.getElementById('decodedMessage').value = '';
+            });
+            document.getElementById('closeSuccess').addEventListener('click', () => {
+                document.getElementById('successModal').style.display = 'none';
+            });
+        }
+
+        // Check solution
+        function checkSolution() {
+            attempts++;
+            document.getElementById('attemptCount').textContent = attempts;
+
+            const userAnswer = document.getElementById('decodedMessage').value.trim().toUpperCase();
+            if (userAnswer === "TRIAL AT MOSCOW" || userAnswer === "TRIALATMOSCOW") {
+                clearInterval(timerInterval);
+                document.getElementById('successModal').style.display = 'flex';
+            } else {
+                showMessage('errorMessage');
+            }
+        }
+
+        // Show hint
+        function showHint() {
+            const hintText = document.getElementById('hintText');
+            if (hintLevel < hints.length) {
+                hintText.textContent = hints[hintLevel];
+                hintText.style.display = 'block';
+                hintLevel++;
+                if (hintLevel === hints.length) {
+                    document.getElementById('hintBtn').disabled = true;
+                    document.getElementById('hintBtn').textContent = "NO MORE HINTS";
+                }
+            }
+        }
+
+        // Reset game
+        function resetGame() {
+            attempts = 0;
+            timeLeft = 600;
+            hintLevel = 0;
+            isPaused = false;
+            
+            document.getElementById('attemptCount').textContent = '0';
+            document.getElementById('decodedMessage').value = '';
+            document.getElementById('hintText').style.display = 'none';
+            document.getElementById('hintBtn').disabled = false;
+            document.getElementById('hintBtn').textContent = "HINT";
+            document.getElementById('pauseBtn').textContent = "PAUSE";
+            document.getElementById('timer').classList.remove('warning');
+            
+            updateTimerDisplay();
+            startTimer();
+        }
+
+        // Start game on load
+        window.onload = initGame;
+    </script>
+</body>
+</html>
